@@ -112,7 +112,7 @@ export function SettingsView() {
       <label class="row check"><div><div class="t">Use meters</div><div class="d">Distances in meters</div></div><input type="checkbox" checked=${p.units === 'm'} onChange=${() => setP({ units: p.units === 'm' ? 'yd' : 'm' })} /></label>
     </div>
 
-    <div class="tiny muted" style="line-height:1.6">Safehouse 0.1.3 · test build<br />Gun silhouettes: Material Design Icons (Apache 2.0) and game-icons.net by Lorc and Delapouite (CC BY 3.0). Built with Preact (MIT) and htm (Apache 2.0).<br />Not legal advice. Follow every safety rule at the range and at home.</div>
+    <div class="tiny muted" style="line-height:1.6">Safehouse 0.2 · test build<br />Gun silhouettes: Material Design Icons (Apache 2.0) and game-icons.net by Lorc and Delapouite (CC BY 3.0). Built with Preact (MIT) and htm (Apache 2.0).<br />Not legal advice. Follow every safety rule at the range and at home.</div>
     <button class="btn ghost" onClick=${() => lock()}><${Icon} n="lock" />Lock now</button>
     ${real && html`<button class="btn danger" onClick=${() => setSheet('erase')}>Erase everything on this phone</button>`}
 

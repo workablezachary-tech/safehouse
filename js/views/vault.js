@@ -30,11 +30,12 @@ export function VaultView({ safe }) {
   return html`<div class="screen">
     <div class="head">
       <div>
-        <${Label}>Safehouse · ${v.profile.codename}</${Label}>
+        <${Label}>${v.profile.codename}</${Label}>
         <h1 style="font-size:34px;margin-top:4px">The Vault</h1>
         <div class="sub">${total} firearm${total === 1 ? '' : 's'} · ${unlocked} safe${unlocked === 1 ? '' : 's'}</div>
       </div>
       <div class="icons">
+        <button class="iconbtn gold" aria-label="Add a gun" onClick=${() => { const [s2, i2] = firstFreeSlot(v); go(`/add/${s2}/${i2}`); }}><${Icon} n="plus" /></button>
         <a class="iconbtn" href="#/settings" aria-label="Settings"><${Icon} n="gear" /></a>
         <button class="iconbtn" aria-label="Lock Safehouse" onClick=${() => lock()}><${Icon} n="lock" /></button>
       </div>

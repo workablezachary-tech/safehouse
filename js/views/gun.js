@@ -79,9 +79,9 @@ export function GunView({ id }) {
       ${sessions.map(s => html`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>${fmtDate(s.date)}</b><div class="small muted">${s.place || (s.kind === 'dry' ? 'Dry fire' : 'Range')}</div></div><span class="tag ${s.kind === 'dry' ? 'gold' : 'red'}">${s.kind === 'dry' ? (s.guns.find(x => x.gunId === id)?.reps || 0) + ' reps' : (s.guns.find(x => x.gunId === id)?.rounds || 0) + ' rds'}</span></div>`)}`}
 
     ${g.status === 'active' && html`<div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn" onClick=${() => go('/live/' + id)}>Clock in with this gun</button>
-      <button class="btn ghost" onClick=${() => go('/transfer/' + id)}>Open a transfer file</button>
-      <button class="btn danger" onClick=${() => setInc(true)}>File incident report</button>
+      <button class="btn" onClick=${() => go('/live/' + id)}><${Icon} n="target" size=${20} />Clock in with this gun</button>
+      <button class="btn ghost" onClick=${() => go('/transfer/' + id)}><${Icon} n="files" size=${20} />Open a transfer file</button>
+      <button class="btn danger" onClick=${() => setInc(true)}><${Icon} n="warn" size=${20} />File incident report</button>
     </div>`}
 
     <${Sheet} open=${ask} onClose=${() => setAsk(false)} label="Reveal serial">

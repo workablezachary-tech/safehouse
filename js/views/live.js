@@ -109,14 +109,14 @@ export function LiveView({ gun }) {
   // running
   const bars = Array.from({ length: 32 }, (_, i) => { const h = Math.max(4, Math.min(48, level * 1.2 * Math.exp(-Math.pow((i - 16) / 9, 2)) + 4 + ((i * 7) % 5))); return html`<i style=${`height:${h}px;background:${h > 32 ? 'var(--red)' : 'var(--gold)'}`}></i>`; });
   return html`<div class="screen nonav">
-    <div class="head"><span class="mono small" style="letter-spacing:.12em;color:var(--redink);display:flex;align-items:center;gap:8px;height:44px"><span style="width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(224,82,74,.25)"></span>LIVE · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>
+    <div class="head"><span class="mono small" style="letter-spacing:.12em;color:var(--redink);display:flex;align-items:center;gap:8px;height:44px"><span class="livedot" style="width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(224,82,74,.25)"></span>LIVE · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>
       <button class="btn sm ghost" onClick=${end}>End</button></div>
     <div><div class="mono tiny" style="letter-spacing:.16em;color:var(--gold)">CLOCKED IN</div><h1 style="font-size:30px;margin-top:4px">${gunName(g)}</h1><div class="small muted">${lot ? `${lot.brand} ${lot.load} · ${lot.caliber}` : g.caliber || ''}</div></div>
     ${bring.length > 1 && html`<div class="chips">${bring.map((id, i) => html`<button type="button" class="chip" aria-pressed=${i === cur} onClick=${() => setCur(i)}>${gunName(v.guns.find(x => x.id === id))}</button>`)}</div>`}
 
     <div class="card line" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px">
       <div class="mono tiny muted" style="letter-spacing:.16em">ROUNDS COUNTED</div>
-      <div class="big" style="font-size:88px" aria-live="polite">${counts[g.id] || 0}</div>
+      <div key=${'c' + (counts[g.id] || 0)} class=${'big' + ((counts[g.id] || 0) ? ' bump' : '')} style="font-size:88px" aria-live="polite">${counts[g.id] || 0}</div>
       ${mic === 'on' && html`<div class="meter" style="width:100%" aria-hidden="true">${bars}</div>`}
       <div class="small" style="display:flex;gap:8px;align-items:center;color:var(--ink2)"><${Icon} n="mic" size=${16} color="var(--gold)" />
         ${mic === 'on' ? 'Listening' : mic === 'denied' ? 'Microphone blocked. Count with the buttons, or allow the mic in your browser settings.' : mic === 'none' ? 'No microphone here. Count with the buttons.' : 'Starting the mic…'}</div>
