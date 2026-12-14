@@ -23,34 +23,40 @@ export function DrillTimer({ drill, listener, tap, onRep }) {
   const [last, setLast] = useState(null);
   const timers = useRef([]);
   useEffect(() => { setPar(Math.max(0, (drill.par || 0) + parShift)); setLast(null); }, [drill.id]);
-  useEffect(() => () => { timers.current.forEach(clearTimeout); if (tap) tap.current = null; }, []);
+  useEffect(() => () => { repId.current++; timers.current.forEach(t => { clearTimeout(t); clearInterval(t); }); if (tap) tap.current = null; }, []);
   const shots = Math.max(1, Math.min(drill.shots || 1, 12));
+
+  const repId = useRef(0);
+  const clearAll = () => { timers.current.forEach(t => { clearTimeout(t); clearInterval(t); }); timers.current = []; };
+  // Cancel whatever rep is running (used when switching drills or leaving the screen).
+  const cancel = () => { repId.current++; clearAll(); if (tap) tap.current = null; setPhase('ready'); };
+  useEffect(() => { cancel(); }, [drill.id]);
 
   const start = () => {
     if (phase !== 'ready') return;
+    clearAll();
+    const id = ++repId.current; // every rep gets its own id, so leftovers from an old rep can't touch this one
     setPhase('standby'); setLast(null);
     const delay = 1.5 + Math.random() * 2.5;
     const windowSec = (par > 0 ? par : shots * 0.8 + 1.5) + 1.5;
+    const done = (rep) => { if (id !== repId.current) return; repId.current++; clearAll(); if (tap) tap.current = null; setLast(rep); setPhase('ready'); onRep(rep); };
     if (listener) {
       const t0 = listener.beep(delay);
       if (par > 0) listener.beep(delay + par, 1500, 0.22);
       const hits = [];
-      tap.current = (ev) => { if (ev.on && ev.t > t0 + 0.05 && ev.t < t0 + windowSec) hits.push(ev.t - t0); };
-      const finish = () => {
-        tap.current = null;
-        const rep = hits.length ? { t: +hits[Math.min(hits.length, shots) - 1].toFixed(2), first: +hits[0].toFixed(2), n: hits.length } : { t: null, n: 0 };
-        setLast(rep); setPhase('ready'); onRep(rep);
-      };
-      timers.current.push(setTimeout(() => setPhase('go'), delay * 1000));
+      tap.current = (ev) => { if (id === repId.current && ev.on && ev.t > t0 + 0.05 && ev.t < t0 + windowSec) hits.push(ev.t - t0); };
+      const finish = () => done(hits.length ? { t: +hits[Math.min(hits.length, shots) - 1].toFixed(2), first: +hits[0].toFixed(2), n: hits.length } : { t: null, n: 0 });
+      timers.current.push(setTimeout(() => { if (id === repId.current) setPhase('go'); }, delay * 1000));
       // stop early once we've heard every shot the drill calls for
-      const poll = setInterval(() => { if (hits.length >= shots) { clearInterval(poll); setTimeout(finish, 150); } }, 80);
-      timers.current.push(setTimeout(() => { clearInterval(poll); if (tap.current) finish(); }, (delay + windowSec) * 1000 + 200));
+      timers.current.push(setInterval(() => { if (hits.length >= shots) timers.current.push(setTimeout(finish, 150)); }, 80));
+      timers.current.push(setTimeout(finish, (delay + windowSec) * 1000 + 200));
     } else {
       beepOnly(delay); if (par > 0) beepOnly(delay + par, 1500, 0.22);
-      timers.current.push(setTimeout(() => setPhase('go'), delay * 1000));
-      timers.current.push(setTimeout(() => { const rep = { t: null, n: 0 }; setLast(rep); setPhase('ready'); onRep(rep); }, (delay + windowSec) * 1000));
+      timers.current.push(setTimeout(() => { if (id === repId.current) setPhase('go'); }, delay * 1000));
+      timers.current.push(setTimeout(() => done({ t: null, n: 0 }), (delay + windowSec) * 1000));
     }
   };
+
 
   const sig = { ready: ['READY', 'Hands relaxed. Tap start.', 'var(--card)', 'var(--line)', 'var(--ink)'],
     standby: ['STANDBY', 'Wait for the beep…', 'var(--card)', 'var(--line2)', 'var(--mute)'],
