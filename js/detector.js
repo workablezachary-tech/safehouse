@@ -3,8 +3,10 @@
 //   loud enough above the room's background, a sudden jump, not too soon after the last one,
 //   and (dry fire) short like a click rather than long like a slide rack.
 
+// Live-fire sensitivity levels: how far above background a sound must jump, and the shortest gap between two shots.
+export const LIVE_LEVELS = { low: { sens: 34, gapMs: 120 }, medium: { sens: 28, gapMs: 90 }, high: { sens: 22, gapMs: 70 } };
 export const PRESETS = {
-  live: { hp: 800, sens: 24, nb: 12, gapMs: 70, maxWidth: 999 },
+  live: { hp: 800, sens: 28, nb: 14, gapMs: 90, maxWidth: 999 },
   dry: { hp: 2000, sens: 14, nb: 0, gapMs: 150, maxWidth: 12 },
 };
 const FRAME = 0.002;

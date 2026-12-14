@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
 import { html, Back, Icon, Chips, Field, Input, Stepper, Sheet, go, toast, useVault, gunName } from '../ui.js';
-import { Listener, micSupported, PRESETS } from '../detector.js';
+import { Listener, micSupported, PRESETS, LIVE_LEVELS } from '../detector.js';
 import { uid, today } from '../data.js';
 import { DrillTimer } from './timer.js';
 import { allDrills } from './training.js';
@@ -19,7 +19,8 @@ export function LiveView({ gun }) {
   const [mic, setMic] = useState('off'); // off | on | denied | none
   const [level, setLevel] = useState(0);
   const [split, setSplit] = useState(null);
-  const [nb, setNb] = useState(PRESETS.live.nb);
+  const [nb, setNb] = useState(v.profile.liveNb ?? PRESETS.live.nb);
+  const [lvl, setLvl] = useState(v.profile.liveSens || 'medium');
   const [mal, setMal] = useState(0);
   const [notes, setNotes] = useState('');
   const [drills, setDrills] = useState([]); // {drillId, reps:[]}
@@ -34,6 +35,9 @@ export function LiveView({ gun }) {
   useEffect(() => () => { L.current && L.current.stop(); }, []);
   useEffect(() => { if (phase !== 'running') return; const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, [phase]);
   useEffect(() => { L.current && L.current.update({ nb }); }, [nb]);
+  useEffect(() => { L.current && L.current.update(LIVE_LEVELS[lvl]); }, [lvl]);
+  const pickLvl = (x) => { setLvl(x); update(d => { d.profile.liveSens = x; }); };
+  const pickNb = (x) => { setNb(x); update(d => { d.profile.liveNb = x; }); };
 
   if (active.length === 0) return html`<div class="screen nonav"><${Back} to="/training">Training</${Back}><h1>Add a gun first</h1><p class="muted">Clocking in tracks rounds per gun, so file at least one gun in the vault.</p><button class="btn" onClick=${() => go('/add/1/0')}>Add a gun</button></div>`;
 
@@ -43,7 +47,7 @@ export function LiveView({ gun }) {
     setLots(init); setPhase('running');
     if (!micSupported()) { setMic('none'); return; }
     try {
-      const l = new Listener({ mode: 'live', settings: { nb, micMode: v.profile.micMode || 'auto' }, onLevel: (x, abs) => { setLevel(x); if (abs > -70) heardRef.current = true; },
+      const l = new Listener({ mode: 'live', settings: { nb, ...LIVE_LEVELS[lvl], micMode: v.profile.micMode || 'auto' }, onLevel: (x, abs) => { setLevel(x); if (abs > -70) heardRef.current = true; },
         onModeChange: () => toast("Switched to the iPhone's standard mic mode"),
         onEvent: (ev) => {
           if (tap.current) tap.current(ev);
@@ -125,9 +129,14 @@ export function LiveView({ gun }) {
     </div>
 
     ${mic === 'on' && deaf && html`<div class="note amber"><b>Not hearing anything yet.</b> Make sure nothing covers the bottom of the phone, then try the Mic check in Settings. You can keep counting with the buttons.</div>`}
+    ${mic === 'on' && html`<div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Sensitivity</b>
+        <${Chips} label="Sensitivity" options=${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} value=${lvl} onChange=${pickLvl} /></div>
+      <div class="tiny muted">${lvl === 'low' ? 'Only sharp, loud shots count, at least 0.12s apart. Best for big calibers, outdoor echo or a loud bay.' : lvl === 'high' ? 'Hears quieter shots and very fast splits. Use for .22s or suppressed guns.' : 'Good for most pistols and rifles. Shots closer than 0.09s count once.'}</div>
+    </div>`}
     ${mic === 'on' && html`<div class="card" style="display:flex;flex-direction:column;gap:8px">
       <label class="field" style="font-size:14px;font-weight:600;color:var(--ink)">Other-lane filter: ${nb ? '−' + nb + ' dB' : 'off'}
-        <input type="range" min="0" max="30" value=${nb} onInput=${(e) => setNb(+e.target.value)} style="width:100%;accent-color:var(--gold)" /></label>
+        <input type="range" min="0" max="30" value=${nb} onInput=${(e) => pickNb(+e.target.value)} style="width:100%;accent-color:var(--gold)" /></label>
       <div class="tiny muted">${nb > 18 ? 'Strict: only the loudest, closest shots count. Try this at a busy indoor range.' : nb === 0 ? 'Off: every shot counts. Best when you shoot alone.' : 'Ignores shots much quieter than yours. Keep the phone on the bench beside you.'}</div>
     </div>`}
 
