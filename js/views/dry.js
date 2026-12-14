@@ -28,7 +28,7 @@ export function DryView({ drill: drillParam }) {
     if (!micSupported()) { setMic('none'); return false; }
     try {
       const settings = calMode ? { sens: 8, maxWidth: 40, minRel: 0 } : { minRel: v.calib.minRel, maxWidth: v.calib.maxWidth };
-      const l = new Listener({ mode: 'dry', settings, onEvent: (ev) => {
+      const l = new Listener({ mode: 'dry', settings: { ...settings, micMode: v.profile.micMode || 'auto' }, onModeChange: () => toast("Switched to the iPhone's standard mic mode"), onEvent: (ev) => {
         if (calRef.current && ev.on && calRef.current.length < 5) { setCal(c => c.length < 5 ? [...c, ev] : c); return; }
         if (tap.current) tap.current(ev);
       } });

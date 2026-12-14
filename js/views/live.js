@@ -27,6 +27,7 @@ export function LiveView({ gun }) {
   const [drillId, setDrillId] = useState('bill');
   const [t0] = useState(Date.now());
   const [, tick] = useState(0);
+  const heardRef = useRef(false), [deaf, setDeaf] = useState(false);
   const L = useRef(null), tap = useRef(null), lastShot = useRef(0), curRef = useRef(0), bringRef = useRef(bring);
   curRef.current = cur; bringRef.current = bring;
 
@@ -42,7 +43,8 @@ export function LiveView({ gun }) {
     setLots(init); setPhase('running');
     if (!micSupported()) { setMic('none'); return; }
     try {
-      const l = new Listener({ mode: 'live', settings: { nb }, onLevel: (x) => setLevel(x),
+      const l = new Listener({ mode: 'live', settings: { nb, micMode: v.profile.micMode || 'auto' }, onLevel: (x, abs) => { setLevel(x); if (abs > -70) heardRef.current = true; },
+        onModeChange: () => toast("Switched to the iPhone's standard mic mode"),
         onEvent: (ev) => {
           if (tap.current) tap.current(ev);
           if (!ev.on) return;
@@ -51,6 +53,7 @@ export function LiveView({ gun }) {
           const now = ev.t; if (lastShot.current && now - lastShot.current < 3) setSplit(now - lastShot.current); lastShot.current = now;
         } });
       await l.start(); L.current = l; setMic('on');
+      setTimeout(() => { if (!heardRef.current) setDeaf(true); }, 5000);
     } catch { setMic('denied'); }
   };
   const end = async () => { if (L.current) { await L.current.stop(); L.current = null; } setMic('off'); setPhase('confirm'); };
@@ -121,6 +124,7 @@ export function LiveView({ gun }) {
       <div style="display:flex;gap:8px;width:100%"><button class="btn ghost" style="flex:1" onClick=${() => addShot(g.id, -1)}>−1</button><button class="btn ghost" style="flex:1" onClick=${() => addShot(g.id, 1)}>+1</button></div>
     </div>
 
+    ${mic === 'on' && deaf && html`<div class="note amber"><b>Not hearing anything yet.</b> Make sure nothing covers the bottom of the phone, then try the Mic check in Settings. You can keep counting with the buttons.</div>`}
     ${mic === 'on' && html`<div class="card" style="display:flex;flex-direction:column;gap:8px">
       <label class="field" style="font-size:14px;font-weight:600;color:var(--ink)">Other-lane filter: ${nb ? '−' + nb + ' dB' : 'off'}
         <input type="range" min="0" max="30" value=${nb} onInput=${(e) => setNb(+e.target.value)} style="width:100%;accent-color:var(--gold)" /></label>
