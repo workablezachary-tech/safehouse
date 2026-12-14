@@ -21,7 +21,7 @@ export function Onboarding({ onDone }) {
     const dv = decoyVault(base); dv.profile.finish = f.finish;
     await createVaults({ pin: f.pin, decoyPin: f.decoy ? f.dpin : null, vault, decoyVault: dv });
     await unlock(f.pin);
-    location.hash = '#/add/1/0';
+    location.hash = '#/vault';
     onDone();
   };
 
@@ -85,13 +85,13 @@ export function Onboarding({ onDone }) {
         <span>Slots per safe</span>
         <${Chips} label="Slots per safe" options=${[[6, '6'], [8, '8'], [12, '12']]} value=${f.slots} onChange=${set('slots')} />
       </div>
-      <p class="small muted" style="margin:0">Fill a safe and the next one unlocks.</p>
+      <p class="small muted" style="margin:0">Fill a safe and the next one unlocks. You don't have to add a gun to look around.</p>
     `}
 
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
       ${step === 1 && html`<button class="btn" disabled=${!f.codename.trim()} onClick=${() => setStep(2)}>Continue</button>`}
       ${step === 2 && html`<button class="btn" disabled=${!step2ok} onClick=${() => setStep(3)}>Continue</button>`}
-      ${step === 3 && html`<button class="btn" disabled=${busy} onClick=${() => finish().catch(() => { setBusy(false); toast('Something went wrong. Try again.'); })}>${busy ? 'Locking it down…' : 'Build my safe · add my first gun'}</button>`}
+      ${step === 3 && html`<button class="btn" disabled=${busy} onClick=${() => finish().catch(() => { setBusy(false); toast('Something went wrong. Try again.'); })}>${busy ? 'Locking it down…' : 'Build my safe'}</button>`}
       ${step > 1 && html`<button class="btn link" onClick=${() => setStep(step - 1)}>Back</button>`}
     </div>
   </div>`;

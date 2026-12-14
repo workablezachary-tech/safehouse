@@ -6,7 +6,6 @@ import { Onboarding } from './views/onboarding.js';
 import { Splash, Lock } from './views/lock.js';
 import { VaultView, SafeUnlocked } from './views/vault.js';
 import { GunView, GunEdit } from './views/gun.js';
-import { TransferView } from './views/transfer.js';
 import { TrainingView } from './views/training.js';
 import { LiveView } from './views/live.js';
 import { DryView } from './views/dry.js';
@@ -15,11 +14,19 @@ import { AmmoView } from './views/ammo.js';
 import { FilesView } from './views/files.js';
 import { IntelView } from './views/intel.js';
 import { SettingsView } from './views/settings.js';
-import { BillOfSale, IncidentReport, InsuranceReport } from './views/print.js';
+import { IncidentReport, InsuranceReport } from './views/print.js';
+import { deletePhoto } from './store.js';
 
 function Routes() {
   const route = useRoute();
-  const [v] = useVault();
+  const [v, update] = useVault();
+  // Transfers were removed from Safehouse: erase any saved sale records, buyer IDs and signatures.
+  useEffect(() => {
+    if (v && v.transfers && v.transfers.length) {
+      v.transfers.forEach(t => (t.idPhotos || []).forEach(deletePhoto));
+      update(d => { d.transfers = []; d.guns = d.guns.filter(g => g.status !== 'sold'); });
+    }
+  }, [v && v.transfers && v.transfers.length]);
   if (!v) return null;
   const [, a, b, c] = route.split('/');
   let view, nav = true;
@@ -28,8 +35,6 @@ function Routes() {
     case 'unlocked': view = html`<${SafeUnlocked} safe=${+b} />`; nav = false; break;
     case 'add': view = html`<${GunEdit} safe=${+b} slot=${+c} />`; nav = false; break;
     case 'gun': view = c === 'edit' ? html`<${GunEdit} id=${b} />` : html`<${GunView} id=${b} />`; nav = c !== 'edit'; break;
-    case 'transfer': view = html`<${TransferView} id=${b} />`; nav = false; break;
-    case 'bill': view = html`<${BillOfSale} id=${b} />`; nav = false; break;
     case 'incident': view = html`<${IncidentReport} id=${b} />`; nav = false; break;
     case 'insurance': view = html`<${InsuranceReport} />`; nav = false; break;
     case 'training': view = html`<${TrainingView} />`; break;

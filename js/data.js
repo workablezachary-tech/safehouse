@@ -34,7 +34,7 @@ export const ATTEST = 'I confirm that I am not prohibited by federal or state la
 export function newVault({ codename, state, slots }) {
   return {
     v: 1,
-    profile: { codename, state, slots, units: 'yd', autoLock: 1, createdAt: new Date().toISOString() },
+    profile: { codename, state, slots, units: 'yd', autoLock: 1, details: false, createdAt: new Date().toISOString() },
     guns: [], ammo: [], sessions: [], transfers: [], incidents: [], drills: [], suggestions: [],
     calib: { clickDb: null, clickWidth: null }, nextFile: 1,
   };
@@ -42,7 +42,7 @@ export function newVault({ codename, state, slots }) {
 // What someone sees if they force you to open the app with the decoy code.
 export function decoyVault({ codename, state, slots }) {
   const v = newVault({ codename, state, slots });
-  v.guns.push({ id: uid(), file: 1, type: 'shotgun', make: 'Mossberg', model: '500 Field', caliber: '12 gauge', serial: '', store: 'Gift', date: '', price: '', rounds: 120, sinceClean: 40, cleanEvery: 250, safe: 1, slot: 0, photos: [], status: 'active' });
+  v.guns.push({ id: uid(), file: 1, type: 'shotgun', nick: 'Bird gun', make: '', model: '', caliber: '12 gauge', serial: '', store: 'Gift', date: '', price: '', rounds: 120, sinceClean: 40, cleanEvery: 250, safe: 1, slot: 0, photos: [], status: 'active' });
   v.ammo.push({ id: uid(), caliber: '12 gauge', brand: 'Winchester', load: '#8 birdshot', count: 50, cost: 0.38, alertAt: 25 });
   v.nextFile = 2;
   return v;

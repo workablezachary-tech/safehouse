@@ -112,7 +112,8 @@ export function PhotoSlot({ id, label, onChange, wide }) {
 }
 
 // ---------- helpers ----------
-export const gunName = (g) => [g.make, g.model].filter(Boolean).join(' ') || 'Unnamed gun';
+export const gunName = (g) => (g.nick && g.nick.trim()) || [g.make, g.model].filter(Boolean).join(' ') || 'Unnamed gun';
+export const detailed = (v) => v.profile.details === true;
 export const fileNo = (n) => 'NO. ' + String(n || 0).padStart(4, '0');
 export function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;

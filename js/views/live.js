@@ -7,11 +7,14 @@ import { allDrills } from './training.js';
 
 const lotFor = (v, g) => v.ammo.find(a => a.count > 0 && a.caliber && g.caliber && a.caliber.toLowerCase() === g.caliber.toLowerCase()) || v.ammo.find(a => a.caliber && g.caliber && a.caliber.toLowerCase() === g.caliber.toLowerCase());
 
+const NONE = { id: 'none', nick: 'Just counting', type: 'pistol', caliber: '', make: '', model: '' };
+
 export function LiveView({ gun }) {
   const [v, update] = useVault();
   const active = v.guns.filter(g => g.status === 'active');
+  const gget = (id) => id === 'none' ? NONE : v.guns.find(x => x.id === id);
   const [phase, setPhase] = useState('setup'); // setup | running | confirm
-  const [bring, setBring] = useState(() => gun ? [gun] : active.slice(0, 1).map(g => g.id));
+  const [bring, setBring] = useState(() => gun ? [gun] : active.length ? active.slice(0, 1).map(g => g.id) : ['none']);
   const [place, setPlace] = useState('');
   const [cur, setCur] = useState(0);
   const [counts, setCounts] = useState({});
@@ -39,11 +42,10 @@ export function LiveView({ gun }) {
   const pickLvl = (x) => { setLvl(x); update(d => { d.profile.liveSens = x; }); };
   const pickNb = (x) => { setNb(x); update(d => { d.profile.liveNb = x; }); };
 
-  if (active.length === 0) return html`<div class="screen nonav"><${Back} to="/training">Training</${Back}><h1>Add a gun first</h1><p class="muted">Clocking in tracks rounds per gun, so file at least one gun in the vault.</p><button class="btn" onClick=${() => go('/add/1/0')}>Add a gun</button></div>`;
 
   const addShot = (gid, n = 1) => setCounts(c => ({ ...c, [gid]: Math.max(0, (c[gid] || 0) + n) }));
   const goHot = async () => {
-    const init = {}; for (const id of bring) { const g = v.guns.find(x => x.id === id); const l = lotFor(v, g); if (l) init[id] = l.id; }
+    const init = {}; for (const id of bring) { const g = gget(id); const l = g.caliber ? lotFor(v, g) : null; if (l) init[id] = l.id; }
     setLots(init); setPhase('running');
     if (!micSupported()) { setMic('none'); return; }
     try {
@@ -67,16 +69,17 @@ export function LiveView({ gun }) {
       const used = [];
       for (const gid of bring) {
         const n = counts[gid] || 0; if (!n) continue;
+        if (gid === 'none') { const lot0 = d.ammo.find(a => a.id === lots[gid]); if (lot0) { lot0.count = Math.max(0, lot0.count - n); used.push({ ammoId: lot0.id, n }); } continue; }
         const g = d.guns.find(x => x.id === gid); g.rounds = (+g.rounds || 0) + n; g.sinceClean = (+g.sinceClean || 0) + n;
         const lot = d.ammo.find(a => a.id === lots[gid]); if (lot) { lot.count = Math.max(0, lot.count - n); used.push({ ammoId: lot.id, n }); }
       }
       d.sessions.push({ id: sid, kind: 'live', date: today(), place: place.trim(), durationSec: Math.round((Date.now() - t0) / 1000),
-        guns: bring.map(gid => ({ gunId: gid, rounds: counts[gid] || 0 })), ammo: used, drills: drills.filter(x => x.reps.length), malfunctions: mal, notes });
+        guns: bring.filter(gid => gid !== 'none').map(gid => ({ gunId: gid, rounds: counts[gid] || 0 })), counted: bring.includes('none') ? (counts.none || 0) : 0, ammo: used, drills: drills.filter(x => x.reps.length), malfunctions: mal, notes });
     });
     toast('Operation logged'); go('/training');
   };
 
-  const g = v.guns.find(x => x.id === bring[cur]);
+  const g = gget(bring[cur]);
   const total = bring.reduce((a, id) => a + (counts[id] || 0), 0);
   const lot = g && v.ammo.find(a => a.id === lots[g.id]);
   const secs = Math.round((Date.now() - t0) / 1000);
@@ -86,6 +89,7 @@ export function LiveView({ gun }) {
   if (phase === 'setup') return html`<div class="screen nonav">
     <${Back} to="/training">Training</${Back}>
     <div><div class="mono tiny" style="letter-spacing:.16em;color:var(--gold)">LIVE · CLOCK IN</div><h1 style="margin-top:4px">What are you bringing?</h1></div>
+    ${active.length === 0 && html`<div class="note gold small">No guns in the vault yet, so Safehouse will just count shots. Add guns later to track rounds per gun.</div>`}
     <div class="chips">${active.map(x => html`<button type="button" class="chip" aria-pressed=${bring.includes(x.id)} onClick=${() => setBring(bring.includes(x.id) ? bring.filter(y => y !== x.id) : [...bring, x.id])}>${gunName(x)}</button>`)}</div>
     <${Field} label="Where"><${Input} value=${place} onInput=${setPlace} placeholder="Range name or spot (optional)" /></${Field}>
     <div class="note gold">Put your phone on the bench next to you, screen up. Safehouse counts the shots it hears and you confirm the count at the end. Nothing is recorded or saved except the count.</div>
@@ -95,7 +99,7 @@ export function LiveView({ gun }) {
   if (phase === 'confirm') return html`<div class="screen nonav">
     <div><div class="mono tiny" style="letter-spacing:.16em;color:var(--gold)">DEBRIEF</div><h1 style="margin-top:4px">Confirm the count</h1></div>
     <p class="muted small" style="margin:0">Fix anything the mic missed or double counted. Round counts and ammo update when you save.</p>
-    ${bring.map(gid => { const x = v.guns.find(y => y.id === gid); const lots2 = v.ammo; return html`<div class="card" style="display:flex;flex-direction:column;gap:10px">
+    ${bring.map(gid => { const x = gget(gid); const lots2 = v.ammo; return html`<div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${gunName(x)}</b><${Stepper} label="rounds" value=${counts[gid] || 0} onChange=${(n) => setCounts({ ...counts, [gid]: n })} /></div>
       <select class="input" style="height:42px;font-size:14px" value=${lots[gid] || ''} onChange=${(e) => setLots({ ...lots, [gid]: e.target.value })} aria-label="Ammo used">
         <option value="">Don't take from ammo stock</option>${lots2.map(a => html`<option value=${a.id}>${a.caliber} · ${a.brand} ${a.load} (${a.count} left)</option>`)}
@@ -112,7 +116,7 @@ export function LiveView({ gun }) {
     <div class="head"><span class="mono small" style="letter-spacing:.12em;color:var(--redink);display:flex;align-items:center;gap:8px;height:44px"><span class="livedot" style="width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(224,82,74,.25)"></span>LIVE · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>
       <button class="btn sm ghost" onClick=${end}>End</button></div>
     <div><div class="mono tiny" style="letter-spacing:.16em;color:var(--gold)">CLOCKED IN</div><h1 style="font-size:30px;margin-top:4px">${gunName(g)}</h1><div class="small muted">${lot ? `${lot.brand} ${lot.load} · ${lot.caliber}` : g.caliber || ''}</div></div>
-    ${bring.length > 1 && html`<div class="chips">${bring.map((id, i) => html`<button type="button" class="chip" aria-pressed=${i === cur} onClick=${() => setCur(i)}>${gunName(v.guns.find(x => x.id === id))}</button>`)}</div>`}
+    ${bring.length > 1 && html`<div class="chips">${bring.map((id, i) => html`<button type="button" class="chip" aria-pressed=${i === cur} onClick=${() => setCur(i)}>${gunName(gget(id))}</button>`)}</div>`}
 
     <div class="card line" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px">
       <div class="mono tiny muted" style="letter-spacing:.16em">ROUNDS COUNTED</div>

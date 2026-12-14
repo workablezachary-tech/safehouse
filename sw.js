@@ -1,8 +1,8 @@
 // Offline support: cache the app's own files. Your data is never here; it lives encrypted in IndexedDB.
-const CACHE = 'safehouse-v5';
+const CACHE = 'safehouse-v6';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'vendor/preact.module.js', 'vendor/hooks.module.js', 'vendor/htm.module.js',
   'js/main.js', 'js/ui.js', 'js/store.js', 'js/data.js', 'js/art.js', 'js/detector.js', 'js/envelope-worklet.js',
-  'js/views/onboarding.js', 'js/views/lock.js', 'js/views/vault.js', 'js/views/gun.js', 'js/views/transfer.js', 'js/views/training.js', 'js/views/live.js',
+  'js/views/onboarding.js', 'js/views/lock.js', 'js/views/vault.js', 'js/views/gun.js', 'js/views/training.js', 'js/views/live.js',
   'js/views/dry.js', 'js/views/timer.js', 'js/views/drills.js', 'js/views/ammo.js', 'js/views/files.js', 'js/views/intel.js', 'js/views/settings.js', 'js/views/print.js',
   'fonts/bodoni-moda-latin-700-normal.woff2', 'fonts/ibm-plex-mono-latin-400-normal.woff2', 'fonts/ibm-plex-mono-latin-500-normal.woff2', 'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-500-normal.woff2', 'fonts/inter-latin-600-normal.woff2',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];

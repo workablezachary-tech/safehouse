@@ -41,7 +41,7 @@ export function TrainingView() {
   const doneToday = v.sessions.some(s => s.date === today() && s.kind === 'dry');
   const st = streak(v);
   const month = today().slice(0, 7);
-  const roundsMonth = v.sessions.filter(s => s.kind === 'live' && s.date.startsWith(month)).reduce((a, s) => a + s.guns.reduce((b, g) => b + (g.rounds || 0), 0), 0);
+  const roundsMonth = v.sessions.filter(s => s.kind === 'live' && s.date.startsWith(month)).reduce((a, s) => a + (s.counted || 0) + s.guns.reduce((b, g) => b + (g.rounds || 0), 0), 0);
 
   let chart = null;
   if (cur) {
@@ -102,7 +102,7 @@ export function TrainingView() {
     ${v.sessions.length === 0 && html`<div class="card small muted">No sessions yet.</div>`}
     ${v.sessions.slice(-8).reverse().map(s => {
       const guns = s.guns.map(x => v.guns.find(g => g.id === x.gunId)).filter(Boolean).map(gunName).join(' · ');
-      const n = s.guns.reduce((a, g) => a + (s.kind === 'dry' ? (g.reps || 0) : (g.rounds || 0)), 0);
+      const n = (s.counted || 0) + s.guns.reduce((a, g) => a + (s.kind === 'dry' ? (g.reps || 0) : (g.rounds || 0)), 0);
       return html`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div style="min-width:0"><b>${fmtDate(s.date)}${s.place ? ' · ' + s.place : ''}</b><div class="tiny muted" style="margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${guns || '—'} · ${n} ${s.kind === 'dry' ? 'reps' : 'rounds'}${s.malfunctions ? ' · ' + s.malfunctions + ' malfunction' + (s.malfunctions > 1 ? 's' : '') : ''}</div></div>
         <span class=${'tag ' + (s.kind === 'dry' ? 'gold' : 'red')}>${s.kind === 'dry' ? 'Dry' : 'Live'}</span></div>`;

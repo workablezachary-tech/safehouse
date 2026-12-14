@@ -3,6 +3,7 @@ import { Listener, micSupported } from '../detector.js';
 import { html, Back, Label, Icon, Chips, Field, Input, Sheet, go, toast, useVault, download } from '../ui.js';
 import { changePin, setDecoy, hasDecoy, exportBackup, importBackup, eraseAll, currentSlot, lock, checkPin } from '../store.js';
 import { decoyVault, STATES, today } from '../data.js';
+import { deletePhoto } from '../store.js';
 
 
 function MicCheck({ mode, onMode }) {
@@ -99,7 +100,13 @@ export function SettingsView() {
     <div class="rows">
       <div class="row"><div><div class="t">Encrypted backup</div><div class="d">${p.lastBackup ? 'Last backup ' + p.lastBackup : 'No backup yet'} · keep the file somewhere safe</div></div><button class="btn sm" onClick=${backup}>Back up</button></div>
       ${real && html`<div class="row"><div><div class="t">Restore</div><div class="d">Replaces everything here with a backup</div></div><button class="btn sm ghost" onClick=${() => setSheet('restore')}>Restore</button></div>`}
-      <div class="row"><div><div class="t">Insurance report</div><div class="d">Guns, photos, serials, receipts</div></div><button class="btn sm ghost" onClick=${() => go('/insurance')}>Open</button></div>
+      ${p.details && html`<div class="row"><div><div class="t">Insurance report</div><div class="d">Guns, photos, serials, receipts</div></div><button class="btn sm ghost" onClick=${() => go('/insurance')}>Open</button></div>`}
+    </div>
+
+    <div class="sect">What gets saved</div>
+    <div class="rows">
+      <label class="row check"><div><div class="t">Detailed records</div><div class="d">${p.details ? 'On: serial numbers, makes, models, photos and receipts can be saved for theft reports' : 'Off (low profile): guns are just a nickname, type and caliber'}</div></div>
+        <input type="checkbox" checked=${!!p.details} onChange=${() => p.details ? setSheet('lowpro') : setP({ details: true })} /></label>
     </div>
 
     <div class="sect">Vault</div>
@@ -112,13 +119,30 @@ export function SettingsView() {
       <label class="row check"><div><div class="t">Use meters</div><div class="d">Distances in meters</div></div><input type="checkbox" checked=${p.units === 'm'} onChange=${() => setP({ units: p.units === 'm' ? 'yd' : 'm' })} /></label>
     </div>
 
-    <div class="tiny muted" style="line-height:1.6">Safehouse 0.2 · test build<br />Gun silhouettes: Material Design Icons (Apache 2.0) and game-icons.net by Lorc and Delapouite (CC BY 3.0). Built with Preact (MIT) and htm (Apache 2.0).<br />Not legal advice. Follow every safety rule at the range and at home.</div>
+    <div class="tiny muted" style="line-height:1.6">Safehouse 0.3 · test build<br />Gun silhouettes: Material Design Icons (Apache 2.0) and game-icons.net by Lorc and Delapouite (CC BY 3.0). Built with Preact (MIT) and htm (Apache 2.0).<br />Not legal advice. Follow every safety rule at the range and at home.</div>
     <button class="btn ghost" onClick=${() => lock()}><${Icon} n="lock" />Lock now</button>
     ${real && html`<button class="btn danger" onClick=${() => setSheet('erase')}>Erase everything on this phone</button>`}
 
     <${Sheet} open=${sheet === 'mic'} onClose=${close} label="Mic check">
       <h2>Mic check</h2>
       ${sheet === 'mic' && html`<${MicCheck} mode=${p.micMode || 'auto'} onMode=${(m) => setP({ micMode: m })} />`}
+    </${Sheet}>
+    <${Sheet} open=${sheet === 'lowpro'} onClose=${close} label="Low profile">
+      <h2>Go low profile</h2>
+      <p class="muted small" style="margin:0">Guns will show only their nickname, type and caliber. This also permanently erases any serial numbers, makes, models, purchase info, photos, receipts and notes already saved on this phone. Round counts, ammo and range days stay.</p>
+      <button class="btn danger" onClick=${() => {
+        update(d => {
+          d.profile.details = false;
+          for (const g of d.guns) {
+            (g.photos || []).forEach(deletePhoto); deletePhoto(g.receipt);
+            if (!g.nick) g.nick = g.type === 'rifle' ? 'Rifle' : g.type === 'shotgun' ? 'Shotgun' : 'Pistol';
+            Object.assign(g, { make: '', model: '', serial: '', store: '', date: '', price: '', notes: '', photos: [], receipt: null });
+          }
+          d.incidents = [];
+        });
+        toast('Low profile on. Details erased.'); close();
+      }}>Erase details and go low profile</button>
+      <button class="btn ghost" onClick=${close}>Keep detailed records</button>
     </${Sheet}>
     <${Sheet} open=${sheet === 'pin'} onClose=${close} label="Change code">
       <h2>Change code</h2>
@@ -143,7 +167,7 @@ export function SettingsView() {
     </${Sheet}>
     <${Sheet} open=${sheet === 'erase'} onClose=${close} label="Erase">
       <h2>Erase everything?</h2>
-      <p class="muted small" style="margin:0">All guns, photos, range days, transfers and both vaults are deleted from this phone. This can't be undone.</p>
+      <p class="muted small" style="margin:0">All guns, photos, range days and both vaults are deleted from this phone. This can't be undone.</p>
       <${Input} value=${a} onInput=${setA} placeholder="Type ERASE" aria-label="Type ERASE to confirm" />
       <button class="btn danger" disabled=${a !== 'ERASE'} onClick=${async () => { await eraseAll(); location.hash = ''; location.reload(); }}>Erase for good</button>
     </${Sheet}>
